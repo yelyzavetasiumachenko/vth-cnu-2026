@@ -24,6 +24,7 @@ import io.micronaut.serde.annotation.Serdeable;
 import io.micronaut.validation.Validated;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -241,6 +242,16 @@ public class RosterController {
         return HttpResponse.notFound(new ErrorDto("ROSTER_NOT_FOUND", ex.getMessage()));
     }
 
+    @Error(exception = ConstraintViolationException.class)
+    public HttpResponse<ErrorDto> handleValidationError(HttpRequest<?> request, ConstraintViolationException ex) {
+        String message = ex.getConstraintViolations().stream()
+            .map(v -> v.getMessage())
+            .findFirst()
+            .orElse("Validation failed");
+        log.warn("Validation error: {}", message);
+        return HttpResponse.badRequest(new ErrorDto("VALIDATION_ERROR", message));
+    }
+
     @Error(exception = DomainException.class)
     public HttpResponse<ErrorDto> handleDomainError(HttpRequest<?> request, DomainException ex) {
         HttpStatus status;
@@ -250,10 +261,9 @@ public class RosterController {
         } else if (ex.getCode().startsWith("NOT_FOUND")) {
             status = HttpStatus.NOT_FOUND;
             log.warn("Domain error (not found): {} - {}", ex.getCode(), ex.getMessage());
-        } else if (ex.getCode().startsWith("SLOT_OCCUPIED")) {
-            status = HttpStatus.CONFLICT;
-            log.warn("Domain error (conflict): {} - {}", ex.getCode(), ex.getMessage());
-        } else if (ex.getCode().startsWith("ROSTER_ALREADY_ARCHIVED")) {
+        } else if (ex.getCode().startsWith("SLOT_OCCUPIED")
+                || ex.getCode().startsWith("ROSTER_ALREADY_ARCHIVED")
+                || ex.getCode().startsWith("ROSTER_NOT_IN_DRAFT")) {
             status = HttpStatus.CONFLICT;
             log.warn("Domain error (conflict): {} - {}", ex.getCode(), ex.getMessage());
         } else {
@@ -262,6 +272,12 @@ public class RosterController {
         }
         return HttpResponse.status(status).body(new ErrorDto(ex.getCode(), ex.getMessage()));
     }
+
+    @Error(exception = Exception.class)
+    public HttpResponse<ErrorDto> handleUnexpectedError(HttpRequest<?> request, Exception ex) {
+        log.error("Unexpected error on {} {}: {}", request.getMethod(), request.getPath(), ex.getMessage(), ex);
+        return HttpResponse.serverError(new ErrorDto("INTERNAL_ERROR", "An internal server error occurred"));
+    }   
 
     private RosterResponseDto toHalResponse(Roster roster, PlayerId viewerId) {
         String id = roster.getId().value();

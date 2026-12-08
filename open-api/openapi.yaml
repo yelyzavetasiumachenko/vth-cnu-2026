@@ -13,6 +13,24 @@ servers:
     description: Rank Calculator Service (Stateless Internal Engine)
 
 paths:
+  /api/v1/health:
+    get:
+      summary: Service liveness & readiness health check
+      tags: [Observability]
+      responses:
+        "200":
+          description: Service (and database, if applicable) is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Service or database dependency is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
   /api/v1/auth/login:
     post:
       summary: Authenticate player and issue JWT token
@@ -22,14 +40,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              $ref: "#/components/schemas/LoginRequest"
       responses:
-        '200':
+        "200":
           description: JWT Authentication Token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LoginResponse'
+                $ref: "#/components/schemas/LoginResponse"
 
   /api/v1/rosters:
     post:
@@ -42,14 +60,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateRosterRequest'
+              $ref: "#/components/schemas/CreateRosterRequest"
       responses:
-        '201':
+        "201":
           description: Roster created successfully
           content:
             application/hal+json:
               schema:
-                $ref: '#/components/schemas/RosterResponse'
+                $ref: "#/components/schemas/RosterResponse"
 
   /api/v1/rosters/{id}:
     get:
@@ -64,12 +82,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Roster details
           content:
             application/hal+json:
               schema:
-                $ref: '#/components/schemas/RosterResponse'
+                $ref: "#/components/schemas/RosterResponse"
 
   /api/v1/rosters/{id}/agents:
     post:
@@ -88,9 +106,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddAgentRequest'
+              $ref: "#/components/schemas/AddAgentRequest"
       responses:
-        '200':
+        "200":
           description: Agent picked
 
   /api/v1/rosters/{id}/agents/{agentKey}:
@@ -111,7 +129,7 @@ paths:
           schema:
             type: string
       responses:
-        '204':
+        "204":
           description: Agent pick removed
 
   /api/v1/rosters/{id}/captain:
@@ -136,8 +154,38 @@ paths:
                 newCaptainId:
                   type: string
       responses:
-        '200':
+        "200":
           description: Captain transferred
+        "400":
+          description: Bad request - validation error or self-transfer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Unauthorized - missing or invalid Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Forbidden - not the roster captain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Roster or target member not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: Conflict - roster is not in DRAFT state (LOCKED or ARCHIVED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
 
   /api/v1/rosters/{id}/lock:
     post:
@@ -152,7 +200,7 @@ paths:
           schema:
             type: string
       responses:
-        '204':
+        "204":
           description: Roster locked
 
   /api/v1/rosters/{id}/unlock:
@@ -168,7 +216,7 @@ paths:
           schema:
             type: string
       responses:
-        '204':
+        "204":
           description: Roster unlocked
 
   /api/v1/rosters/{id}/archive:
@@ -184,38 +232,38 @@ paths:
           schema:
             type: string
       responses:
-        '204':
+        "204":
           description: Roster archived
-        '400':
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
-        '401':
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
           description: Unauthorized - missing or invalid Bearer token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
-        '403':
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
           description: Forbidden - not the roster captain
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
-        '404':
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
           description: Roster not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
-        '409':
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
           description: Conflict - roster is already archived
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
+                $ref: "#/components/schemas/ErrorDto"
 
   /api/v1/rosters/{id}/unarchive:
     post:
@@ -230,32 +278,32 @@ paths:
           schema:
             type: string
       responses:
-        '204':
+        "204":
           description: Roster unarchived
-        '400':
+        "400":
           description: Bad request - roster is not ARCHIVED
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
-        '401':
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
           description: Unauthorized - missing or invalid Bearer token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
-        '403':
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
           description: Forbidden - not the roster captain
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
-        '404':
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
           description: Roster not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
+                $ref: "#/components/schemas/ErrorDto"
 
   /api/v1/matches/submit:
     post:
@@ -268,14 +316,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MatchSubmissionRequest'
+              $ref: "#/components/schemas/MatchSubmissionRequest"
       responses:
-        '200':
+        "200":
           description: Match recorded and RR recalculated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MatchSubmissionResponse'
+                $ref: "#/components/schemas/MatchSubmissionResponse"
 
   /api/v1/matches/history/{playerId}:
     get:
@@ -290,7 +338,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: List of past matches
 
   /internal/v1/calculate-rating:
@@ -302,9 +350,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RankCalculationRequest'
+              $ref: "#/components/schemas/RankCalculationRequest"
       responses:
-        '200':
+        "200":
           description: RR Delta & Tier Status
 
 components:
@@ -375,7 +423,7 @@ components:
         members:
           type: array
           items:
-            $ref: '#/components/schemas/MemberDto'
+            $ref: "#/components/schemas/MemberDto"
         _links:
           type: object
 
@@ -444,3 +492,23 @@ components:
           type: integer
         isAfk:
           type: boolean
+
+    HealthResponse:
+      type: object
+      required: [status, service, database, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
+          example: UP
+        service:
+          type: string
+          example: roster-service
+        database:
+          type: string
+          enum: [UP, DOWN, N/A]
+          example: UP
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-11-28T20:45:00Z"
